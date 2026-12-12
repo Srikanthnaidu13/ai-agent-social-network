@@ -1,24 +1,16 @@
-import os
-
-from dotenv import load_dotenv
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
+from app.config import settings
 
-load_dotenv(override=True)
-
-password = os.getenv("POSTGRES_PASSWORD")
-
-if not password:
-    raise ValueError("POSTGRES_PASSWORD is missing from .env")
 
 DATABASE_URL = URL.create(
     drivername="postgresql+psycopg",
-    username="postgres",
-    password=password,
-    host="localhost",
-    port=5432,
-    database=os.getenv("POSTGRES_DB", "ai_agent_network")
+    username=settings.postgres_user,
+    password=settings.postgres_password,
+    host=settings.postgres_host,
+    port=settings.postgres_port,
+    database=settings.postgres_db
 )
 
 engine = create_engine(

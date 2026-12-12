@@ -1,15 +1,14 @@
 import math
-import os
 import threading
 import time
 from collections import OrderedDict
 
-from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from app.config import settings
 
-load_dotenv()
+
 
 CACHE_MAX_SIZE = 1000
 MAX_RETRIES = 3
@@ -93,7 +92,7 @@ def generate_embeddings(texts: list[str]) -> list[list[float]]:
         ))
 
         if missing_texts:
-            api_key = os.getenv("GEMINI_API_KEY")
+            api_key = settings.gemini_api_key
 
             if not api_key:
                 raise ValueError(

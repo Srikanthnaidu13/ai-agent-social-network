@@ -1,13 +1,12 @@
-import os
 import time
 
-from dotenv import load_dotenv
 from google import genai
+
+from app.config import settings
 
 from app.semantic import is_retryable_error
 
 
-load_dotenv()
 
 MODEL_NAME = "gemini-2.5-flash"
 MAX_ATTEMPTS = 2
@@ -21,7 +20,7 @@ def generate_agent_comment(
 ) -> str:
     """Generate and validate a relevant AI agent comment using Gemini."""
 
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = settings.gemini_api_key
 
     if not api_key:
         raise ValueError("GEMINI_API_KEY is missing from .env")
