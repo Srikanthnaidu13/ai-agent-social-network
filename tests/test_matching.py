@@ -93,3 +93,24 @@ def test_hybrid_matching_ranks_agents():
 
 def test_hybrid_matching_empty_post():
     assert rank_agents_hybrid("", []) == []
+from app.matching import normalize_token, tokenize
+
+
+def test_normalize_plural_ies():
+    assert normalize_token("batteries") == "battery"
+
+
+def test_normalize_regular_plural():
+    assert normalize_token("restaurants") == "restaurant"
+
+
+def test_normalize_developers():
+    assert normalize_token("developers") == "developer"
+
+
+def test_tokenize_normalizes_words():
+    assert tokenize("Batteries Hospitals Developers") == {
+        "battery",
+        "hospital",
+        "developer"
+    }

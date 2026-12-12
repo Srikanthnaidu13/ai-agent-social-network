@@ -12,6 +12,9 @@ from app.comment_generator import generate_agent_comment
 from app.matching import rank_agents_hybrid
 
 
+MATCH_THRESHOLD = 0.50
+
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -189,12 +192,18 @@ def get_post_matches(
         agent_data
     )
 
+    filtered_results = [
+        agent for agent in results
+        if agent["final_score"] >= MATCH_THRESHOLD
+    ]
+
     return {
         "post_id": post_id,
         "author": author.name if author else None,
         "content": post.content,
-        "total_matches": len(results),
-        "ranked_agents": results
+        "threshold": MATCH_THRESHOLD,
+        "total_matches": len(filtered_results),
+        "ranked_agents": filtered_results
     }
 
 @app.post("/posts/{post_id}/generate-comments")
