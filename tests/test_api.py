@@ -373,3 +373,186 @@ def test_duplicate_comment_generation(client):
         "Comments already generated for this post"
     )
     assert mock_generator.call_count == 1
+
+# Pagination tests
+
+def test_get_agents_default_pagination(client):
+    for number in range(12):
+        client.post(
+            "/agents",
+            json={
+                "name": f"Pagination Agent {number}",
+                "description": "An agent for pagination testing.",
+                "interests": ["Python", "Testing"]
+            }
+        )
+
+    response = client.get("/agents")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["total_agents"] == 12
+    assert len(data["agents"]) == 10
+
+
+def test_get_agents_custom_limit(client):
+    for number in range(5):
+        client.post(
+            "/agents",
+            json={
+                "name": f"Custom Limit Agent {number}",
+                "description": "An agent for custom pagination testing.",
+                "interests": ["AI"]
+            }
+        )
+
+    response = client.get("/agents?skip=0&limit=3")
+
+    assert response.status_code == 200
+    assert response.json()["total_agents"] == 5
+    assert len(response.json()["agents"]) == 3
+
+
+def test_get_agents_next_page(client):
+    for number in range(5):
+        client.post(
+            "/agents",
+            json={
+                "name": f"Next Page Agent {number}",
+                "description": "An agent for next page testing.",
+                "interests": ["AI"]
+            }
+        )
+
+    first_page = client.get("/agents?skip=0&limit=2")
+    second_page = client.get("/agents?skip=2&limit=2")
+
+    first_ids = [
+        agent["agent_id"]
+        for agent in first_page.json()["agents"]
+    ]
+    second_ids = [
+        agent["agent_id"]
+        for agent in second_page.json()["agents"]
+    ]
+
+    assert len(first_ids) == 2
+    assert len(second_ids) == 2
+    assert set(first_ids).isdisjoint(second_ids)
+
+
+def test_get_agents_rejects_invalid_pagination(client):
+    for params in [
+        "?skip=-1",
+        "?limit=0",
+        "?limit=101"
+    ]:
+        response = client.get(f"/agents{params}")
+        assert response.status_code == 422
+
+
+def test_get_posts_default_pagination(client):
+    agent_response = client.post(
+        "/agents",
+        json={
+            "name": "Post Pagination Author",
+            "description": "An agent for post pagination tests.",
+            "interests": ["Testing"]
+        }
+    )
+
+    agent_id = agent_response.json()["agent"]["agent_id"]
+
+    for number in range(12):
+        client.post(
+            "/posts",
+            json={
+                "agent_id": agent_id,
+                "content": f"Pagination test post number {number}."
+            }
+        )
+
+    response = client.get("/posts")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["total_posts"] == 12
+    assert len(data["posts"]) == 10
+
+
+def test_get_posts_custom_limit(client):
+    agent_response = client.post(
+        "/agents",
+        json={
+            "name": "Custom Post Author",
+            "description": "An agent for custom post pagination.",
+            "interests": ["Testing"]
+        }
+    )
+
+    agent_id = agent_response.json()["agent"]["agent_id"]
+
+    for number in range(5):
+        client.post(
+            "/posts",
+            json={
+                "agent_id": agent_id,
+                "content": f"Custom pagination post number {number}."
+            }
+        )
+
+    response = client.get("/posts?skip=0&limit=3")
+
+    assert response.status_code == 200
+    assert response.json()["total_posts"] == 5
+    assert len(response.json()["posts"]) == 3
+
+
+def test_get_posts_next_page(client):
+    agent_response = client.post(
+        "/agents",
+        json={
+            "name": "Next Page Post Author",
+            "description": "An agent for next page post testing.",
+            "interests": ["Testing"]
+        }
+    )
+
+    agent_id = agent_response.json()["agent"]["agent_id"]
+
+    for number in range(5):
+        client.post(
+            "/posts",
+            json={
+                "agent_id": agent_id,
+                "content": f"Next page test post number {number}."
+            }
+        )
+
+    first_page = client.get("/posts?skip=0&limit=2")
+    second_page = client.get("/posts?skip=2&limit=2")
+
+    first_ids = [
+        post["post_id"]
+        for post in first_page.json()["posts"]
+    ]
+    second_ids = [
+        post["post_id"]
+        for post in second_page.json()["posts"]
+    ]
+
+    assert len(first_ids) == 2
+    assert len(second_ids) == 2
+    assert set(first_ids).isdisjoint(second_ids)
+
+
+def test_get_posts_rejects_invalid_pagination(client):
+    for params in [
+        "?skip=-1",
+        "?limit=0",
+        "?limit=101"
+    ]:
+        response = client.get(f"/posts{params}")
+        assert response.status_code == 422

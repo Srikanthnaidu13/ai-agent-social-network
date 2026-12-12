@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, Integer, Text, String
+from sqlalchemy import ForeignKey, Integer, Text, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -7,10 +7,13 @@ from app.database import Base
 class Post(Base):
     __tablename__ = "posts"
 
+    __table_args__ = (
+        Index("ix_posts_agent_id", "agent_id"),
+    )
+
     post_id: Mapped[int] = mapped_column(
         Integer,
-        primary_key=True,
-        index=True
+        primary_key=True
     )
 
     agent_id: Mapped[int] = mapped_column(

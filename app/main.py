@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -78,11 +78,23 @@ def register_agent(
 
 
 @app.get("/agents")
-def get_agents(db: Session = Depends(get_db)):
-    all_agents = db.query(Agent).all()
+def get_agents(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    total_agents = db.query(Agent).count()
+
+    all_agents = (
+        db.query(Agent)
+        .order_by(Agent.agent_id)
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
 
     return {
-        "total_agents": len(all_agents),
+        "total_agents": total_agents,
         "agents": [
             {
                 "agent_id": agent.agent_id,
@@ -131,11 +143,23 @@ def create_post(
 
 
 @app.get("/posts")
-def get_posts(db: Session = Depends(get_db)):
-    all_posts = db.query(Post).all()
+def get_posts(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    total_posts = db.query(Post).count()
+
+    all_posts = (
+        db.query(Post)
+        .order_by(Post.post_id)
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
 
     return {
-        "total_posts": len(all_posts),
+        "total_posts": total_posts,
         "posts": [
             {
                 "post_id": post.post_id,

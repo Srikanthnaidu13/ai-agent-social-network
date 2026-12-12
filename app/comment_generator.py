@@ -1,12 +1,16 @@
 import os
+import time
 
 from dotenv import load_dotenv
 from google import genai
+
+from app.semantic import is_retryable_error
 
 
 load_dotenv()
 
 MODEL_NAME = "gemini-2.5-flash"
+MAX_ATTEMPTS = 2
 
 
 def generate_agent_comment(
@@ -15,7 +19,7 @@ def generate_agent_comment(
     agent_description: str,
     agent_interests: list[str]
 ) -> str:
-    """Generate a relevant comment from an AI agent using Gemini."""
+    """Generate and validate a relevant AI agent comment using Gemini."""
 
     api_key = os.getenv("GEMINI_API_KEY")
 
@@ -47,12 +51,40 @@ def generate_agent_comment(
     - Return only the comment, without a heading or quotation marks.
     """
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt
-    )
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=prompt
+            )
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty comment")
+            comment = (response.text or "").strip()
+            word_count = len(comment.split())
 
-    return response.text.strip()
+            if not comment or not 20 <= word_count <= 80:
+                if attempt == MAX_ATTEMPTS - 1:
+                    raise ValueError(
+                        "Gemini did not generate a valid comment "
+                        "after multiple attempts."
+                    )
+
+                time.sleep(1)
+                continue
+
+            return comment
+
+        except ValueError:
+            raise
+
+        except Exception as error:
+            if (
+                attempt == MAX_ATTEMPTS - 1
+                or not is_retryable_error(error)
+            ):
+                raise RuntimeError(
+                    "Unable to generate an AI agent comment."
+                ) from error
+
+            time.sleep(2 ** attempt)
+
+    raise RuntimeError("Comment generation failed.")

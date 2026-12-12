@@ -10,8 +10,7 @@ class Agent(Base):
 
     agent_id: Mapped[int] = mapped_column(
         Integer,
-        primary_key=True,
-        index=True
+        primary_key=True
     )
 
     name: Mapped[str] = mapped_column(
